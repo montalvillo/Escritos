@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artículos</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f6f7f9;color:#1a1d21}
+header{background:#111827;color:#fff;padding:36px 20px}
+.wrap{max-width:900px;margin:0 auto}
+h1{margin:0 0 6px;font-size:34px} 
+header p{margin:0;opacity:.8}
+.toolbar{background:#fff;border-bottom:1px solid #e5e7eb;padding:16px 20px;position:sticky;top:0;z-index:10}
+.toolbar .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+label{font-weight:700} select{padding:11px;border:1px solid #d1d5db;border-radius:10px;font-size:15px;min-width:300px;flex:1}
+
+/* RECUADROS: solo título */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;padding:24px 20px}
+.recuadro{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:22px;cursor:pointer;text-align:left;width:100%}
+.recuadro:hover{border-color:#111827;transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.recuadro h2{font-size:19px;margin:0;line-height:1.35}
+.recuadro .fecha{font-size:13px;color:#6b7280;margin-top:10px}
+
+/* ARTÍCULO COMPLETO: oculto hasta pulsar */
+.articulo{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:28px;margin:24px 20px;display:none}
+.articulo.activo{display:block}
+.cat{display:inline-block;background:#eef2ff;color:#3730a3;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.articulo h2{font-size:30px;margin:12px 0 6px;line-height:1.2}
+.meta{font-size:14px;color:#6b7280;margin:6px 0 14px}
+.articulo p{color:#374151;line-height:1.75;font-size:17px}
+.btn{background:#111827;color:#fff;border:0;padding:11px 16px;border-radius:999px;cursor:pointer;font-weight:700;margin-top:18px}
+
+.clima-widget{
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    max-width:100%;padding:18px 20px;border-radius:16px;
+    background:#111827;color:#fff;box-shadow:0 10px 30px rgba(240, 236, 236, 0.18);
+    text-align: center;
+    min-height: 120px;
+  }
+  .clima-widget .lugar{font-size:10px;font-weight:400;margin:0}
+  .clima-widget .fecha{margin:4px 0 14px;color:#d1d5db;text-transform:capitalize}
+  .clima-widget .temp{font-size:20px;font-weight:200;line-height:1}
+  .clima-widget .detalle{margin-top:8px;color:#d1d5db}
+  .clima-widget small{color:#9ca3af}
+
+
+  .salto-auto {
+    width: 100ch; /* cambia 40 por el número que quieras */
+    overflow-wrap: break-word; /* rompe palabras muy largas si hace falta */
+    word-break: break-word;
+    white-space: normal;
+  }
+  .destacado {
+    color: rgb(255, 106, 0);
+    font-size: 15px;
+    font-style: italic;
+  }
+
+  .destacado-uno {
+    color: rgb(105, 12, 218);
+    font-size:17px;
+    font-style: italic;
+
+  /*  .resaltado {
+  color: red;
+  background-color: purple;
+  padding: 2px 6px;
+  border-radius: 4px;
+}*/
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { min-height: 100vh; padding-bottom: env(safe-area-inset-bottom); }
+.clima-widget { margin: 10px; }
+nav { position: sticky; top: 0; z-index: 1000; }
+select { min-height: 48px; width: 100%; max-width: 650px; }
+main { width: 100%; }
+article { overflow-wrap: anywhere; }
+.boton { min-height: 48px; cursor: pointer; touch-action: manipulation; }
+#controlMusica { bottom: max(15px, env(safe-area-inset-bottom)) !important; right: 12px !important; }
+#controlMusica button { min-width: 42px; min-height: 42px; cursor: pointer; }
+[hidden] { display: none !important; }
+@media (max-width: 600px) {
+  .clima-widget { padding: 15px 12px; margin: 8px; }
+  .clima-widget .lugar { font-size: 12px; }
+  .clima-widget .temp { font-size: 28px; }
+  nav { padding: 10px; }
+  main { padding: 10px; }
+  article { padding: 18px 16px; }
+  article h2 { font-size: 22px; line-height: 1.25; }
+  article p { font-size: 16px; line-height: 1.6; 
+  transition: all 0.3s ease;}
+
+}
+.resaltado {
+    background-color: #ffcc00;
+    color: #000;
+    padding: 2px 5px;
+}
+article.articulo.resaltado {
+  outline: 2px solid #111;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+}
+.article { margin-bottom: 12px; color: #333; }
+</style>
+</head>
+<body>
+      <div class="clima-widget">
+  <!-- cSpell:ignore Detectando -->
+  <p class="lugar" id="lugar">📍 Detectando tu ciudad…</p>
+  <p class="fecha" id="fecha">Cargando fecha…</p>
+  <div class="temp"><span id="temp">--</span>°C</div>
+  <p class="detalle" id="detalle">Cargando temperatura…</p>
+  <small id="actualizado"></small>
+</div>
+<!-- REPRODUCTOR DE MUSICA -->
+
+<div id="controlMusica" style="
+position:fixed;
+bottom:15px;
+right:15px;
+z-index:99999;
+background:#222;
+color:white;
+padding:10px 15px;
+border-radius:30px;
+box-shadow:0 2px 8px #777;
+display:flex;
+align-items:center;
+gap:10px;">
+
+<button onclick="iniciarMusica()"
+style="background:none;color:white;border:0;font-size:22px;">
+▶
+</button>
+
+<button onclick="pararMusica()"
+style="background:none;color:white;border:0;font-size:22px;">
+⏸
+</button>
+
+<span style="font-size:13px;">Música</span>
+</div>
+
+<audio id="musica" loop preload="auto">
+<source src="musica.mp3" type="audio/mpeg">
+</audio>
+
+<div class="toolbar"><div class="wrap">
+<label for="desplegable">Artículo:</label>
+<select id="desplegable" onchange="abrir(this.value)">
+<option value="">— Elige un artículo —</option>
+<option value="art-1">03 dic 2026 · Bolaños, de pronto se queda en nada</option>
+<option value="art-2">06 dic 2026 · Yo la Constitución📙</option>
+<option value="art-3">07 dic 2026 · La Armengol</option>
+<!--<option value="art-4">5 oct 2026 · El diseño que no se nota</option>-->
+<!--<option value="art-5">18 sep 2026 · Qué está cambiando en la inteligencia artificial</option>-->
+<!--<option value="art-6">20 sep 2026 · Leer despacio en tiempos rápidos</option>-->
+</select>
+</div></div>
+
+<main class="wrap">
+<!-- RECUADROS: SOLO TÍTULO + FECHA -->
+
+<div class="grid" id="lista">
+
+  <button class="recuadro" onclick="abrir('art-1')"><h2>Un ministro en desuso</h2>
+  <div class="fecha">📅 03 de diciembre de 2026</div>
+  <img src="bolaños.webp"  style="width: 50%; height: auto; display: block;">
+</button>
+
+ <button class="recuadro" onclick="abrir('art-2')"><h2>Yo tu constitución</h2>
+  <div class="fecha">📅 06 de diciembre de 2026</div>
+  <img src="portada.webp"  style="width: 20%; height: auto; display: block;">
+</button>
+<button class="recuadro" onclick="abrir('art-3')"><h2>Francina Armengol🥂</h2>
+  <div class="fecha">📅 08 de diciembre de 2026</div>
+  <img src="armengol.webp"  style="width: 20%; height: auto; display: block;">
+</button>
+
+<!--<button class="recuadro" onclick="abrir('art-4')"><h2>El diseño que no se nota</h2>
+  <div class="fecha">📅 5 de octubre de 2026</div></button>-->
+
+ <!-- <button class="recuadro" onclick="abrir('art-5')"><h2>Qué está cambiando en la inteligencia artificial</h2>
+    <div class="fecha">📅 18 de septiembre de 2026</div></button>-->
+
+  <!--  <button class="recuadro" onclick="abrir('art-6')"><h2>Leer despacio en tiempos rápidos</h2>
+  <div class="fecha">📅 20 de septiembre de 2026</div></button>-->
+</div>
+
+<!-- ARTÍCULOS COMPLETOS: ocultos hasta pulsar un recuadro -->
+
+<article class="articulo" id="art-1">
+  <span class="cat">Politica</span>
+  <h2></h2>
+  <div class="meta">📅 03 de diciembre de 2026
+    
+<style>
+</style>
+  </div>
+ <!-- <div style="display: flex; align-items: center; gap: 16px;"> -->
+
+<!-- Esto es la foto-->
+
+  <div style="width: 300px;  float:left;margin-right: 16px;" ></div>
+   
+    <img src="bolaños.webp" alt="Descripción" width="150"
+     style="width: 100px; float: left; margin: 0 20px 10px 0;"> 
+
+   <!-- <img src="bolaños.webp"  style="width: 100%; height: auto; display: block;">-->
+   
+  <div style ="width: 100px; float:left;"></div>
+    <p>
+      Tiene que ser duro pasar de ministro a diputado sin mas, sin desmerecer a nadie.
+      Siempre le he considerado un bien mandao, alguien sin personalidad propia ha perdido todos los debates con Cayetana
+      Ha dicho medias mentiras, que son peores que la mentira, en otras ocasiones ha mentido descaradamente.
+      Encargado de poner la justicia al servicio de <span class="destacado">El virus sanchezz</span></p>
+      <p>Ha lanzado mentiras, a sabiendas, se ha sentido escogido, tiene el poder, lo que yo diga es lo que cuenta
+        paero ha tenido un rival que siempre le ha superado y eso le ha marcado, es un ciclon y se llama Cayetana, pertenece
+        a la camarilla del presidente, como el piensa que solo por decir que son socialistas gobernaran pase lo que pase.
+         </p>
+         <p> Es posible que vuelva a su puesto como letrado del Banco de España. El acceso a esta plazas es por
+ mediante proceso selectivo, no es una opsicion.Tendra un sueldo aproximado de 80.000 euros anuales.
+        pero perdera todo el poder pasara a ser unao mas, adios al coche oficial, al chofer, a la vivienda.
+        O quizas siga como diputado. Pero él se consuela como puedes ver en la foto</p>
+
+      
+</p><button class="btn" onclick="volver()">← Volver a los recuadros</button>
+
+</article>
+
+<article class="articulo" id="art-2">
+  <span class="cat">Politica</span>
+  <h2></h2>
+  <div class="meta">📅 06 de diciembre de 2026
+    
+<style>
+</style>
+  </div>
+ <!-- <div style="display: flex; align-items: center; gap: 16px;"> -->
+
+<!-- Esto es la foto-->
+
+  <div style="width: 300px;  float:left;margin-right: 16px;" ></div>
+   
+    <img src="portada.webp" alt="Descripción" width="150"
+     style="width: 100px; float: left; margin: 0 20px 10px 0;"> 
+
+   <!-- <img src="bolaños.webp"  style="width: 100%; height: auto; display: block;">-->
+   
+  <div style ="width: 100px; float:left;"></div>
+
+
+    <p>Pues cumplo 48, ya voy siendo mayorcita, espero llegar a centenaria y mas.
+    Estos ultimos ocho años, he sido vapuleada, difamada, retorcida.</p>
+    <p> Con dos sentencias  a mi favor no ha pasado nada. Y es que me dado cuenta de que esoy coja, nadie
+      me defiende, ademas cuando llega un tipo como <span class="destacado">El virus sanchezz</span> me contamina
+      y se rie de mi, las sentencias a mi favor se las paso por los 🥚🥚.
+      Los presupuesto, en cuatro años no ha presentado ninguno, <mark>Siempre ha prometido presentarlos, pero incumplir sus promesas es lo suyo</mark>
+   <strong>como digo en mi articulo artículo 134 de la Constitución Española hay que presentar presupuestos</strong>
+   Tengo algo de cojita, nunca he tenido un presidente como <span class="destacado">El virus sanchezz</span>
+   Solo hay dos maneras de terminar una legislatura, mocion de censura o dimision, si no es por eso  <mark style="color:  purple;">Incluso desde la carcel</mark>
+ 
+ 
+ </p> 
+      
+<button class="btn" onclick="volver()">← Volver a los recuadros</button>
+
+</article>
+
+
+
+
+
+<article class="articulo" id="art-3"><span class="cat">Politica</span>
+
+   <img src="foto1.webp" alt="Descripción" width="150"
+  <p>Francina Armengol cumple todos los requisitos de socialista para no desmercer el cargo de presidenta de la comision de la gestora de la psoe</p>
+   
+  <h2>Antecedentes</h2>
+  
+  <div class="meta">📅 08 de diciembre de 2026</div>
+   <h3>La compra de mascarillas en la pandemia de la COVID por Armegol</h3>
+
+   <p>En 2020, el servicio de salud balear (IB-Salut) adquirió alrededor de 1,5 millones de mascarillas por un valor de 3,7
+    millones de euros a la empresa Soluciones de Gestión S.L., vinculada a la trama Koldo.
+   La compra se realizó con urgencia durante la pandemia de COVID-19, lo que generó controversia y llevó a la apertura de una reclamación por 2,6 millones de euros en 2023.
+  El problema del material:Aunque Armengol ha sostenido que no eran fake y que sí podían servir para proteger a los sanitarios,<span class="destacado-uno">Se pagaron como FPP2</span>.
+   un informe de la Universidad Politécnica de Valencia concluyó que las mascarillas no cumplían con los estándares FFP2 previstos en el contrato.
+  El pago  se realizo 16 días antes de que se licitara el contrato, el pago se realizó el 4 de mayo de 2020.
+  Posteriiente se hizo  revisión de oficio para declarar la posible nulidad del contrato por falta de solvencia y capacidad de obrar de la adjudicataria.
+  
+</p>
+  <p> En una nave industrial en Marratxí, municipio limítrofe a Palma, descansa el monumento más incómodo a la gestión de Francina Armengol en Baleares.
+  Un millón y medio de mascarillas compradas a la trama Koldo que, seis años después, son un amasijo de cajas precintadas, cubiertas por una capa de polvo y condenadas a la basura.
+ </p>
+
+ <h3>Nos vemos en los bares</h3>
+
+ <p> La presidenta del Gobierno balear, la socialista Francina Armengol, se encontraba en el interior de un bar en el casco antiguo de Palma 
+  —el Hat Bar— a las 2:10 horas de la madrugada el pasado 7 de octubre de 2020 en plena vigencia de las restricciones por la covid, según publican varios medios de comunicación.
+ Por ese motivo, alegó su dueño a la Policía Local, "no cerró antes" su pub. Los vecinos de la zona habían llamado para denunciar el ruido del establecimiento, problema recurrente desde hacía tiempo.
+ Como es socialiasta, feminista y progresita se cree por encima de los españolitos que estabamos recogidos
+ en casita, por cierto luego declarado inconstitucional por el Tribunal Constitucional, pero eso no le importa a la socialista, ella es la presidenta de Baleares y puede hacer lo que le de la gana.
+  
+ </p>
+
+<h3>Las menores tuteladas y prostituidas </h3>
+
+ <p>Las menores tuteladas  se prostituían siendo tuteladas por gobierno de Francina Armengol.</p>
+  
+  <p>Constatar que algunas menores aprovechaba sus salidas para ofrecer sexo a cambio de dinero. 
+    La violación grupal a una niña de 13 años en Palma interna en un centro de menores hizo saltar todas las armas. 
+    De hecho, en enero de 2020 el Institut Mallorquí d'Afers Socials, admitió que había16 casos de explotación sexual infantil en Palma.
+  </p>
+  <p>La investigación europea sobre las menores tuteladas en Palma (Mallorca) 
+    fue llevada a cabo por la Comisión de Peticiones del Parlamento Europeo entre 2021 y 2022.
+     El proceso analizó la gestión del Instituto Mallorquín de Asuntos Sociales (IMAS) y del Gobierno de las Islas Baleares
+      tras destaparse casos de explotación sexual a al menos 16 menores bajo tutela pública (15 niñas y un niño) a finales de 2019.
+El informe concluyó que existieron fallos graves de control y supervisión en los centros de acogida, 
+instando a "repensar el sistema" de protección de menores en Baleares.
+ 
+Señaló las fugas reiteradas de los centros residenciales como el principal indicador de riesgo de explotación sexual,
+ exigiendo que cada ausencia active alertas inmediatas entre todas las partes implicadas.
+
+Señala , especialmente, la falta de medidas para evitar que volviese a ocurrir por parte del Govern.
+
+Francina Armengol quedo señalada, pero como buena socialista miro para otro lado.
+</p>
+ 
+ 
+<h3>Las mañas de Armengol en el Gobierno Balear </h3>
+
+
+ 
+<p> Tal y como publicó el diario El Debate, la Armengol autorizó la construcción 
+  del hotel de lujo Son Bunyola, en el norte de Mallorca, poco después de ser nombrada presidenta de las Islas Baleares. 
+  El hotel, que llevaba casi dos décadas bloqueado al estar asentado en un suelo protegido, 
+  estaba vinculado a su propia pareja, el empresario Joan Nadal.
+  Mas meritos socialistas.
+</p>
+
+<h3>Perdedora y premiada</h3>
+<p>El resultado de las elecciones generales del 29-N supone un duro correctivo para la secretaria general del PSIB,
+  aunque en la formación se hagan los locos. En uno de los feudos históricos del socialismo mallorquín, 
+  la formación que dirige desde 2012 no sólo es incapaz de imponerse al PP,
+ sino que apenas conserva una ventaja de dos puntos porcentuales sobre Vox. </p>
+ <p> Una derrota historica, pero como buena perdedora fue nombrada presidenta del Congreso de los Diputados el 17 de agosto de 2023.</p>
+
+<h3>Presidenta para unos y amiga para otros</h3>
+
+<p>Son varios los escándalos que la persiguen desde que fue elegida presidenta del Congreso de los Diputados</p>
+<p>Francina Armengol aplicó la reforma del Reglamento de la Cámara Baja que permitía el uso de las lenguas cooficiales 
+  sin que se hubiera aprobado. Dos días antes de que se votase en el Congreso la medida, la dirigente socialista permitió 
+  a los diputados hablar en las lenguas regionales y utilizar el servicio de traducción –los pinganillos–.
+</p>
+<p> Su discurso durante la jura de la Constitución de Leonor o que haya permitido que se falte al respeto a 
+  los jueces en la Cámara son algunos de los reproches que ha recibido. Su falta de decoro ha llevado a la oposición ha registrar
+   una queja al considerar que sus "actitudes" al frente de la Cámara son "partidisitas".  </p>
+
+<p>A Alberto Núñez Feijóo le dio la fecha para su sesión de investidura a las 24 horas de haber 
+  sido propuesto por el Rey, mientras que con Pedro Sánchez tardó más de 40 días en fijarla.Además,
+   interrumpió en varias ocasiones al líder del PP en el debate de investidura de Pedro Sánchez, 
+   dándole menos tiempo que el que tuvo el diputado Óscar Puente en la investidura de Feijó
+   Demostro que de presidenta no tuvo nada fue una sierva al servicio <span class="destacado">El virus sanchezz</span>
+ Ha utilizado su cargo para imponer su voluntad y ha ordenado eliminar de las actas, sobre tod
+las intervenciones de VOX acusando "Segun ella" de insultos e imputaciones de delitos y descalificaciones  a Pedro Sanchez
+provocando la indignación de la oposición y generando un debate sobre la libertad de expresión en el Congreso.
+</p>
+
+<p> <span class="destacado-uno">Una buena socialista, un estomago agradecido, colocada como la tercera fuerza del pais
+  en agradecimiento a su labor de sierva del presidente, que le ha dado el puesto de presidenta del Congreso de los Diputados
+para el ordeno y mando, estas a mi servicio</span>
+Armengol es el pasado, aunque ella aun no lo sabe, y con el pasado la psoe  no tiene futuro
+</p>
+
+
+
+<button class="btn" onclick="volver()">← Volver a los recuadros</button>
+
+</article>
+
+<!--<article class="articulo" id="art-4"><span class="cat">Diseño</span><h2>El diseño que no se nota</h2><div class="meta">📅 5 de octubre de 2026</div><p>El buen diseño desaparece: por qué lo más cómodo casi nunca llama la atención.</p><p>El buen diseño se siente, no se explica.</p><p>Cuando algo funciona, no pensamos en cómo está hecho.</p><p>Ese es el objetivo: que la experiencia fluya.</p><button class="btn" onclick="volver()">← Volver a los recuadros</button></article>-->
+
+<!--<article class="articulo" id="art-5"><span class="cat">Tecnología</span><h2>Qué está cambiando en la inteligencia artificial</h2><div class="meta">📅 18 de septiembre de 2026</div><p>Modelos más útiles, más pequeños y más integrados en el día a día.</p><p>La novedad ya no es que la IA hable, sino que ayude de verdad.</p><p>Los modelos se están volviendo asistentes de trabajo real.</p><p>El reto ahora es usarlos con criterio.</p><button class="btn" onclick="volver()">← Volver a los recuadros</button></article>-->
+
+<!--<article class="articulo" id="art-6"><span class="cat">Cultura</span><h2>Yo soy la constitucion</h2><div class="meta">📅 2 de septiembre de 2026</div><p>Volver a leer sin prisa como forma de pensar mejor.</p><p>Leer despacio es una forma de resistencia amable.</p><p>Un capítulo al día cambia más que diez en una tarde.</p><p>Elige un libro y quédate con él.</p><button class="btn" onclick="volver()">← Volver a los recuadros</button></article>-->
+</main>
+ 
+<script>
+function abrir(id){
+
+  
+  if(!id) return;
+
+  // Oculta la lista de recuadros y muestra SOLO el artículo pulsado
+  document.getElementById('lista').style.display = 'none';
+  document.querySelectorAll('.articulo').forEach(a => a.classList.remove('activo'));
+  document.getElementById(id).classList.add('activo');
+  document.getElementById('desplegable').value = id;
+  window.scrollTo({top:0, behavior:'smooth'});
+  
+}
+ // Resalta el artículo
+      document.querySelectorAll('article').forEach(a => a.classList.remove('resaltado'));
+      el.classList.add('resaltado');
+      setTimeout(() => el.classList.remove('resaltado'), 2200);
+  
+function volver(){
+  // Vuelve a los recuadros: oculta el artículo y muestra la lista
+  document.querySelectorAll('.articulo').forEach(a => a.classList.remove('activo'));
+  document.getElementById('lista').style.display = 'grid';
+  document.getElementById('desplegable').value = '';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+
+// 1. FECHA DE HOY EN ESPAÑOL
+  document.getElementById('fecha').textContent = new Intl.DateTimeFormat('es-ES', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  }).format(new Date());
+
+  const elLugar = document.getElementById('lugar');
+  const elTemp = document.getElementById('temp');
+  const elDetalle = document.getElementById('detalle');
+  const elActualizado = document.getElementById('actualizado');
+
+  // 2. TEMPERATURA - Open-Meteo, gratis y sin API key
+  async function cargarClima(lat, lon, nombre) {
+    elLugar.textContent = '📍 ' + nombre;
+    try {
+      const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m&timezone=auto`);
+      const data = await res.json();
+      const c = data.current;
+      elTemp.textContent = Math.round(c.temperature_2m);
+      elDetalle.textContent = `Sensación ${Math.round(c.apparent_temperature)}°C · Humedad ${c.relative_humidity_2m}% · Viento ${Math.round(c.wind_speed_10m)} km/h`;
+      elActualizado.textContent = 'Actualizado: ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    } catch(e) {
+      elDetalle.textContent = 'No se pudo cargar la temperatura.';
+    }
+  }
+
+  // 3. DETECTAR CIUDAD SOLO POR IP - NUNCA pide permiso de ubicación
+  async function detectarPorIP() {
+    // Intento 1: ipapi.co
+    try {
+      const r = await fetch('https://ipapi.co/json/');
+      const j = await r.json();
+      if (j.latitude && j.longitude && j.city) {
+        await cargarClima(j.latitude, j.longitude, `${j.city}, ${j.country_name}`);
+        return;
+      }
+    } catch(e) {}
+
+    // Intento 2: ip-api.com (respaldo si el primero falla)
+    try {
+      const r = await fetch('https://ip-api.com/json/?fields=status,city,country,lat,lon');
+      const j = await r.json();
+      if (j.status === 'success') {
+        await cargarClima(j.lat, j.lon, `${j.city}, ${j.country}`);
+        return;
+      }
+    } catch(e) {}
+
+    // Intento 3: ipwho.is (segundo respaldo)
+    try {
+      const r = await fetch('https://ipwho.is/');
+      const j = await r.json();
+      if (j.success && j.latitude && j.longitude) {
+        await cargarClima(j.latitude, j.longitude, `${j.city}, ${j.country}`);
+        return;
+      }
+    } catch(e) {}
+
+    elLugar.textContent = '📍 No se pudo detectar tu ciudad';
+    elDetalle.textContent = 'Comprueba tu conexión a internet.';
+  }
+
+  detectarPorIP();
+
+
+   
+
+  /* CONTROLES DE MUSICA */
+
+function iniciarMusica() {
+    var audio = document.getElementById("musica");
+    if (!audio) return;
+    audio.volume = 0.35;
+    audio.play().catch(function() {
+        console.log("El navegador no permite iniciar la música todavía.");
+    });
+}
+
+function pararMusica() {
+    var audio = document.getElementById("musica");
+    if (audio) audio.pause();
+}
+
+/* INTENTO DE REPRODUCCION AUTOMATICA */
+
+window.addEventListener("load", function() {
+    var audio = document.getElementById("musica");
+    if (!audio) return;
+    audio.volume = 0.35;
+
+    audio.play().catch(function() {
+        function activarAlPrimerToque() {
+            audio.play().catch(function() {});
+
+            document.removeEventListener("pointerdown", activarAlPrimerToque);
+            document.removeEventListener("keydown", activarAlPrimerToque);
+        }
+
+        document.addEventListener("pointerdown", activarAlPrimerToque);
+        document.addEventListener("keydown", activarAlPrimerToque);
+    });
+
+
+  
+});
+</script>
+</body>
+</html>
+
