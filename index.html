@@ -534,17 +534,7 @@ window.addEventListener("load", function() {
         document.addEventListener("keydown", activarAlPrimerToque);
     });
 
- window.addEventListener("DOMContentLoaded", () => {
-    const hash = window.location.hash; // Lee "#art-1" de la URL
-    if (hash) {
-      const articulo = document.querySelector(hash);
-      if (articulo) {
-        // Si usas una función propia para mostrar artículos, llámala aquí.
-        // Si solo cambias display: none a block:
-        articulo.style.display = "block";
-        articulo.scrollIntoView({ behavior: "smooth" });
-      }
-    }
+ 
   
 });
 </script>
